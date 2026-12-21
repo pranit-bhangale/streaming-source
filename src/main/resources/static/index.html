@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1" name="viewport">
+    <title>Stream Demos</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #fafaf9;
+            --panel: #fff;
+            --text: #1c1917;
+            --muted: #78716c;
+            --line: #e7e5e4;
+            --accent: #15803d;
+            --warn: #d97706;
+            --danger: #b91c1c;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #0c0a09;
+                --panel: #1c1917;
+                --text: #fafaf9;
+                --muted: #a8a29e;
+                --line: #292524;
+                --accent: #4ade80;
+                --warn: #fbbf24;
+                --danger: #f87171;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+
+        main {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 32px 16px;
+        }
+
+        h1 {
+            margin: 0 0 4px;
+            font-size: 24px;
+        }
+
+        .lead {
+            margin: 0 0 24px;
+            color: var(--muted);
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        select, button {
+            padding: 8px 12px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--panel);
+            color: var(--text);
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        button.primary {
+            border-color: var(--accent);
+            background: var(--accent);
+            color: var(--bg);
+            font-weight: 600;
+        }
+
+        button:disabled {
+            opacity: .45;
+            cursor: default;
+        }
+
+        select:focus-visible, button:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .status {
+            margin-left: auto;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            margin-right: 6px;
+            border-radius: 50%;
+            background: var(--muted);
+        }
+
+        .live .dot {
+            background: var(--accent);
+        }
+
+        .connecting .dot {
+            background: var(--warn);
+            animation: blink 1s ease-in-out infinite;
+        }
+
+        .error {
+            color: var(--danger);
+        }
+
+        .error .dot {
+            background: var(--danger);
+        }
+
+        .edits {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            list-style: none;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--panel);
+        }
+
+        .edits li {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 2px 12px;
+            padding: 10px 14px;
+            border-top: 1px solid var(--line);
+            animation: arrive .3s ease-out;
+        }
+
+        .edits li:first-child {
+            border-top: 0;
+        }
+
+        .edits a {
+            overflow: hidden;
+            color: var(--text);
+            font-weight: 600;
+            text-decoration: none;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .edits a:hover {
+            text-decoration: underline;
+        }
+
+        .meta {
+            overflow-wrap: anywhere;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .size {
+            text-align: right;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .size.add {
+            color: var(--accent);
+        }
+
+        .size.remove {
+            color: var(--danger);
+        }
+
+        .badge {
+            margin-left: 6px;
+            padding: 1px 6px;
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            font-size: 11px;
+        }
+
+        .edits .empty {
+            display: block;
+            padding: 24px;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        @keyframes arrive {
+            from {
+                background: color-mix(in srgb, var(--accent) 12%, transparent);
+            }
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: .3;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .edits li, .connecting .dot {
+                animation: none;
+            }
+        }
+
+        @media (max-width: 520px) {
+            .status {
+                width: 100%;
+                margin-left: 0;
+            }
+
+            .controls select {
+                flex: 1;
+                min-width: 150px;
+            }
+        }
+
+        nav {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            display: flex;
+            justify-content: center;
+            gap: 4px;
+            padding: 10px 16px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--line);
+        }
+
+        nav a {
+            padding: 6px 14px;
+            border-radius: 8px;
+            color: var(--muted);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        nav a[aria-current="page"] {
+            background: var(--accent);
+            color: var(--bg);
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        input {
+            flex: 1;
+            min-width: 0;
+            padding: 8px 12px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--panel);
+            color: var(--text);
+            font: inherit;
+        }
+
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .chips span {
+            min-width: 40px;
+            padding: 4px 10px;
+            text-align: center;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--panel);
+        }
+    </style>
+</head>
+<body>
+<nav aria-label="Demos">
+    <a href="#live">Live edits</a>
+    <a href="#numbers">Numbers</a>
+    <a href="#words">Words</a>
+    <a href="#orders">Orders</a>
+    <select aria-label="Delivery mode" id="mode">
+        <option value="">Server default</option>
+        <option value="buffered">Buffered</option>
+        <option value="strict">Strict</option>
+    </select>
+</nav>
+<main>
+    <section id="view-live">
+        <h1>Live Edits</h1>
+        <p class="lead">Wikipedia edits, as they happen. Streamed with stream-source on virtual threads.</p>
+        <div class="controls">
+            <select aria-label="Select Wikipedia" id="wiki">
+                <option value="enwiki">English Wikipedia</option>
+                <option value="dewiki">German Wikipedia</option>
+                <option value="frwiki">French Wikipedia</option>
+                <option value="eswiki">Spanish Wikipedia</option>
+                <option value="jawiki">Japanese Wikipedia</option>
+                <option value="wikidatawiki">Wikidata</option>
+                <option value="commonswiki">Wikimedia Commons</option>
+            </select>
+            <button class="primary" id="start" type="button">Start</button>
+            <button disabled id="stop" type="button">Stop</button>
+            <span class="status" id="status" role="status"><span class="dot"></span><span id="state">Ready</span></span>
+            <span class="meta"><span id="count">0</span> edits</span>
+        </div>
+        <ol class="edits" id="edits">
+            <li class="empty">Pick a wiki and press Start.</li>
+        </ol>
+    </section>
+
+    <section hidden id="view-numbers">
+        <h1>Numbers</h1>
+        <p class="lead">GET /stream/numbers. Stop, then Resume to continue from the last ID.</p>
+        <div class="controls">
+            <button class="primary" id="num-start" type="button">Start</button>
+            <button disabled id="num-stop" type="button">Stop</button>
+            <span class="status" id="num-status" role="status">Ready</span>
+        </div>
+        <div class="chips" id="num-out"></div>
+    </section>
+
+    <section hidden id="view-words">
+        <h1>Words</h1>
+        <p class="lead">POST /stream/words. Your text comes back one word at a time.</p>
+        <form class="controls" id="word-form">
+            <input aria-label="Text to stream" id="word-text" placeholder="Type a sentence" required>
+            <button class="primary" id="word-start">Send</button>
+            <button disabled id="word-stop" type="button">Stop</button>
+            <span class="status" id="word-status" role="status">Ready</span>
+        </form>
+        <div class="chips" id="word-out"></div>
+    </section>
+    <section hidden id="view-orders">
+        <h1>Order status</h1>
+        <p class="lead">GET or POST /stream/orders. Shows the latest 100 rows.</p>
+        <div class="controls">
+            <select aria-label="Request method" id="ord-method">
+                <option>GET</option>
+                <option>POST</option>
+            </select>
+            <select aria-label="Order status" id="ord-filter">
+                <option value="">All statuses</option>
+                <option>PLACED</option>
+                <option>PACKED</option>
+                <option>SHIPPED</option>
+                <option>DELIVERED</option>
+                <option>CANCELLED</option>
+            </select>
+            <button class="primary" id="ord-start" type="button">Start</button>
+            <button disabled id="ord-stop" type="button">Stop</button>
+            <span class="status" id="ord-status" role="status">Ready</span>
+            <span class="meta"><span id="ord-count">0</span> orders</span>
+        </div>
+        <ol class="edits" id="ord-out"></ol>
+    </section>
+</main>
+<script>
+    const CONFIG = Object.freeze({endpoint: '/edits', maxEdits: 50, maxFailures: 3});
+    const $ = id => document.getElementById(id);
+    const list = $('edits'), count = $('count'), statusBox = $('status'), state = $('state');
+    const startButton = $('start'), stopButton = $('stop'), wikiSelect = $('wiki');
+    let source = null, total = 0, failures = 0;
+
+    // delivery mode picked in the navbar, sent with every stream request
+    const withMode = url => $('mode').value
+        ? url + (url.includes('?') ? '&' : '?') + 'mode=' + $('mode').value
+        : url;
+
+    function setState(name, text) {
+        statusBox.className = 'status ' + name;
+        if (state.textContent !== text) state.textContent = text;
+    }
+
+    function showMessage(text) {
+        if (total > 0) return;
+        const item = document.createElement('li');
+        item.className = 'empty';
+        item.textContent = text;
+        list.replaceChildren(item);
+    }
+
+    function setRunning(running) {
+        startButton.disabled = wikiSelect.disabled = running;
+        stopButton.disabled = !running;
+    }
+
+    function close() {
+        source?.close();
+        source = null;
+        setRunning(false);
+    }
+
+    function fail(message) {
+        close();
+        setState('error', 'Connection closed');
+        showMessage(message);
+    }
+
+    function stop() {
+        if (!source) return;
+        close();
+        setState('', 'Stopped');
+        showMessage('Pick a wiki and press Start.');
+    }
+
+    function start() {
+        if (source) return;
+        total = failures = 0;
+        count.textContent = 0;
+        showMessage('Waiting for edits…');
+        setState('connecting', 'Connecting…');
+        setRunning(true);
+
+        const current = new EventSource(withMode(`${CONFIG.endpoint}?wiki=${encodeURIComponent(wikiSelect.value)}`));
+        source = current;
+        const on = (name, handler) => current.addEventListener(name, event => {
+            if (source === current) handler(event);
+        });
+
+        on('open', () => setState('live', 'Live'));
+        on('wiki-edit', event => {
+            try {
+                show(JSON.parse(event.data));
+                failures = 0;
+            } catch (error) {
+                console.error('Bad edit event', error);
+            }
+        });
+        // Server finished normally; EventSource reconnects by itself.
+        on('done', () => setState('connecting', 'Reconnecting…'));
+        // Server-side source failed; retry a few times, then give up.
+        on('stream-error', () => {
+            if (++failures >= CONFIG.maxFailures) fail('The stream keeps failing. Check server logs.');
+            else setState('connecting', 'Reconnecting…');
+        });
+        on('error', () => {
+            if (current.readyState === EventSource.CLOSED) fail('Unable to connect. Check server logs.');
+            else setState('connecting', 'Reconnecting…');
+        });
+    }
+
+    function show(edit) {
+        if (!edit || typeof edit !== 'object') return;
+        let url;
+        try {
+            url = new URL(edit.url);
+        } catch {
+            return;
+        }
+        if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
+
+        const element = (tag, className, text) => {
+            const node = document.createElement(tag);
+            node.className = className;
+            node.textContent = text;
+            return node;
+        };
+
+        const link = element('a', '', edit.title || 'Untitled edit');
+        link.href = url.href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+
+        const change = Number(edit.sizeChange) || 0;
+        const size = element('span', 'size ' + (change >= 0 ? 'add' : 'remove'), (change > 0 ? '+' : '') + change);
+        const meta = element('span', 'meta', `${edit.user || 'Unknown'} · ${edit.type || 'edit'}`);
+        if (edit.bot) meta.appendChild(element('span', 'badge', 'bot'));
+
+        const item = document.createElement('li');
+        item.append(link, size, meta);
+        list.querySelector('.empty')?.remove();
+        list.prepend(item);
+        while (list.children.length > CONFIG.maxEdits) list.lastElementChild.remove();
+        count.textContent = ++total;
+    }
+
+    startButton.addEventListener('click', start);
+    stopButton.addEventListener('click', stop);
+    window.addEventListener('pagehide', stop);
+</script>
+<script>
+    (() => {
+// fetch-based SSE reader: unlike EventSource it can POST and set headers
+        async function readSse(url, options, onEvent) {
+            const response = await fetch(withMode(url), options);
+            if (!response.ok) throw new Error(`Server returned ${response.status}`);
+            const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+            let buffer = '';
+            for (; ;) {
+                const {value, done} = await reader.read();
+                if (done) throw new Error('Connection lost');
+                const blocks = (buffer + value).split(/\r?\n\r?\n/);
+                buffer = blocks.pop();
+                for (const block of blocks) {
+                    const event = {name: 'message', id: null, data: []};
+                    for (const line of block.split(/\r?\n/)) {
+                        const [, field, text] = line.match(/^([^:]*):? ?(.*)$/);
+                        if (field === 'event') event.name = text;
+                        else if (field === 'id') event.id = text;
+                        else if (field === 'data') event.data.push(text);
+                    }
+                    if (event.name === 'done') {
+                        await reader.cancel();
+                        return;
+                    }
+                    if (event.name === 'stream-error') throw new Error('Stream failed on the server');
+                    if (event.data.length) onEvent({...event, data: event.data.join('\n')});
+                }
+            }
+        }
+
+// one panel = one start button, one stop button, one status, one output
+        function panel(prefix, request, onFinish) {
+            const start = $(prefix + '-start'), stop = $(prefix + '-stop');
+            const status = $(prefix + '-status'), out = $(prefix + '-out');
+            let controller = null;
+
+            function end(text) {
+                controller = null;
+                start.disabled = false;
+                stop.disabled = true;
+                status.textContent = text;
+            }
+
+            return {
+                async run() {
+                    if (controller) return;
+                    const current = controller = new AbortController();
+                    start.disabled = true;
+                    stop.disabled = false;
+                    status.textContent = 'Streaming…';
+                    const {url, options, render} = request(out);
+                    try {
+                        await readSse(url, {...options, signal: current.signal}, event => {
+                            if (controller === current) render(event);
+                        });
+                        if (controller === current) {
+                            end('Done');
+                            onFinish?.(true);
+                        }
+                    } catch (error) {
+                        if (controller === current) {
+                            current.abort();
+                            end(error.message);
+                            onFinish?.(false);
+                        }
+                    }
+                },
+                cancel() {
+                    if (!controller) return;
+                    controller.abort();
+                    end('Stopped');
+                    onFinish?.(false);
+                }
+            };
+        }
+
+        const chip = (out, text) => out.appendChild(Object.assign(document.createElement('span'), {textContent: text}));
+
+        let lastId = 0;
+        const numbers = panel('num', out => {
+            if (!lastId) out.replaceChildren();
+            return {
+                url: '/stream/numbers',
+                options: {headers: lastId ? {'Last-Event-ID': String(lastId)} : {}},
+                render: event => {
+                    lastId = Number(event.id) || lastId;
+                    chip(out, event.data);
+                }
+            };
+        }, finished => {
+            if (finished) lastId = 0;
+            $('num-start').textContent = lastId ? 'Resume' : 'Start';
+        });
+
+        const words = panel('word', out => {
+            out.replaceChildren();
+            return {
+                url: '/stream/words',
+                options: {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({text: $('word-text').value.trim()})
+                },
+                render: event => chip(out, event.data)
+            };
+        });
+
+        let lastOrder = 0, orderCount = 0;
+        const orders = panel('ord', out => {
+            if (!lastOrder) {
+                out.replaceChildren();
+                orderCount = 0;
+                $('ord-count').textContent = 0;
+            }
+            const method = $('ord-method').value, status = $('ord-filter').value;
+            const headers = lastOrder ? {'Last-Event-ID': String(lastOrder)} : {};
+            const post = method === 'POST';
+            if (post) headers['Content-Type'] = 'application/json';
+            return {
+                url: '/stream/orders' + (!post && status ? '?status=' + status : ''),
+                options: {method, headers, body: post ? JSON.stringify({status: status || null}) : undefined},
+                render: event => {
+                    const order = JSON.parse(event.data);
+                    const item = document.createElement('li');
+                    for (const [className, text] of [
+                        ['', `${order.orderId} · ${order.product} × ${order.quantity}`],
+                        ['size', order.status],
+                        ['meta', `${order.amount} · ${new Date(order.updatedAt).toLocaleString()}`]
+                    ]) item.appendChild(Object.assign(document.createElement('span'), {className, textContent: text}));
+                    out.prepend(item);
+                    while (out.children.length > 100) out.lastElementChild.remove();
+                    lastOrder = order.id;
+                    $('ord-count').textContent = ++orderCount;
+                }
+            };
+        }, finished => {
+            if (finished) lastOrder = 0;
+            $('ord-start').textContent = lastOrder ? 'Resume' : 'Start';
+        });
+        $('ord-start').addEventListener('click', () => orders.run());
+        $('ord-stop').addEventListener('click', () => orders.cancel());
+// a new filter or method starts from the beginning
+        for (const id of ['ord-filter', 'ord-method']) $(id).addEventListener('change', () => {
+            orders.cancel();
+            lastOrder = 0;
+            $('ord-start').textContent = 'Start';
+        });
+
+        $('num-start').addEventListener('click', () => numbers.run());
+        $('num-stop').addEventListener('click', () => numbers.cancel());
+        $('word-stop').addEventListener('click', () => words.cancel());
+        $('word-form').addEventListener('submit', event => {
+            event.preventDefault();
+            if ($('word-text').value.trim()) words.run();
+        });
+
+// navbar: show one view, and close the streams of the others
+        const stopAll = {live: stop, numbers: numbers.cancel, words: words.cancel, orders: orders.cancel};
+
+        function route() {
+            const name = location.hash.slice(1);
+            const view = Object.hasOwn(stopAll, name) ? name : 'live';
+            for (const key of Object.keys(stopAll)) {
+                $('view-' + key).hidden = key !== view;
+                if (key !== view) stopAll[key]();
+            }
+            for (const link of document.querySelectorAll('nav a')) {
+                if (link.hash === '#' + view) link.setAttribute('aria-current', 'page');
+                else link.removeAttribute('aria-current');
+            }
+        }
+
+        window.addEventListener('hashchange', route);
+// a new mode applies to the next stream, so close the open ones
+        $('mode').addEventListener('change', () => Object.values(stopAll).forEach(close => close()));
+        window.addEventListener('pagehide', () => {
+            numbers.cancel();
+            words.cancel();
+            orders.cancel();
+        });
+        route();
+    })();
+</script>
+</body>
+</html>

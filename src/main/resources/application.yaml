@@ -1,0 +1,23 @@
+spring:
+  threads:
+    virtual:
+      enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+server:
+  shutdown: graceful
+
+sse:
+  max-connection: 100
+  queue-capacity: 1
+  heartbeat-interval: 15000   # milliseconds
+  max-duration: 30m
+  default-mode: strict      # buffered or strict; ?mode= overrides it
+
+orders:
+  file: classpath:data/orders.json
+
+logging:
+  level:
+    sse.stream: INFO
